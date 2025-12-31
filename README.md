@@ -1,2 +1,2 @@
 # Schedule-app
-Safaness and Schedulle against corona vairus
+Safaness and Schedulle against corona virus
