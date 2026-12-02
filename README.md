@@ -16,11 +16,17 @@ ADMIN_PASSWORD=suasenha node server.js   # precisa de Node >= 22.13, sem npm ins
 
 ## Fluxo
 
-1. Monitor cadastra os horários candidatos em `/admin` (e, opcionalmente, o tamanho de cada grupo).
-2. Manda o link `/` no WhatsApp. Cada pessoa informa nome + grupo (ou Professor) e marca os horários.
-   Responder de novo com o mesmo nome substitui a resposta anterior.
-3. O painel mostra, por horário, quantos de cada grupo e o professor conseguem, e sugere um plano
-   com um horário distinto (sem sobreposição) para cada grupo, com o professor presente.
+1. Monitor cadastra os horários candidatos em `/admin` (botão "Adicionar semana inteira" cria seg–sex 08–10
+   de uma vez) e, opcionalmente, o tamanho de cada grupo.
+2. Manda o link `/` no WhatsApp. Cada pessoa informa nome, email, grupo (ou Professor), se consegue
+   presencial/remoto/tanto faz e marca os horários. Responder de novo com o mesmo email substitui a resposta anterior.
+3. O painel mostra:
+   - **Planos possíveis:** todas as formas de dividir as equipes em sessões (cada uma separada, duas juntas,
+     as três juntas), com um horário sem sobreposição por sessão e o professor presente. Menos sessões primeiro.
+   - **Equipes juntas × horários:** para cada combinação de equipes, onde todos conseguem (🏫 todos podem presencial).
+   - **Melhores horários:** ranking por equipes completas e pessoas disponíveis.
+   - Grade por horário, respostas completas (email, modalidade, horários marcados) e exportação CSV.
+   Se nenhum professor responder, a presença dele não é exigida (o painel avisa).
 
 ## Testes
 
