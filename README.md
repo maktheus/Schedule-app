@@ -16,7 +16,7 @@ ADMIN_PASSWORD=suasenha node server.js   # precisa de Node >= 22.13, sem npm ins
 
 ## Fluxo
 
-1. Monitor cadastra os horários candidatos em `/admin` (botão "Adicionar semana inteira" cria seg–sex 08–10
+1. Monitor cadastra os horários candidatos em `/admin` (padrão: 20:00–22:00 em blocos de 1h; "+ Semana" cria seg–sex
    de uma vez) e, opcionalmente, o tamanho de cada grupo.
 2. Manda o link `/` no WhatsApp. Cada pessoa informa nome, email, grupo (ou Professor), se consegue
    presencial/remoto/tanto faz e marca os horários. Responder de novo com o mesmo email substitui a resposta anterior.
