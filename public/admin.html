@@ -1,0 +1,58 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Monitor — apresentações</title><link rel="stylesheet" href="/style.css"></head><body><main>
+<h1>🧭 Painel do monitor</h1>
+<div id="login" class="card"><label for="pw">Senha</label><input type="password" id="pw"><p><button id="go">Entrar</button></p><div id="lmsg"></div></div>
+<div id="app" hidden>
+  <div class="card"><h2 style="margin-top:0">Plano sugerido</h2><div id="plan"></div></div>
+  <div class="card"><h2 style="margin-top:0">Horário × quem consegue</h2>
+    <p class="muted">Verde = todos os que responderam conseguem. “x/y” = quantos conseguem / quantos responderam (ou esperados, se você informou o tamanho do grupo). Passe o mouse (ou toque) num x/y para ver quem não consegue.</p>
+    <div class="tbl" id="grid"></div></div>
+  <div class="card"><h2 style="margin-top:0">Configuração</h2>
+    <div class="row"><div><label>Data</label><input type="date" id="d"></div><div><label>Início</label><input type="time" id="s"></div><div><label>Fim</label><input type="time" id="e"></div><div><button id="addslot">Adicionar horário</button></div></div>
+    <div id="slotlist" style="margin-top:10px"></div>
+    <h3>Tamanho de cada grupo <span class="muted">(opcional — evita dar “verde” antes de todo mundo responder)</span></h3>
+    <div class="row"><div><label>A</label><input type="number" min="0" id="sA"></div><div><label>B</label><input type="number" min="0" id="sB"></div><div><label>C</label><input type="number" min="0" id="sC"></div><div><button class="sec" id="savesz">Salvar</button></div></div>
+  </div>
+  <div class="card"><h2 style="margin-top:0">Respostas</h2><div id="resp"></div></div>
+</div>
+<script>
+const $=s=>document.querySelector(s);
+let pw=sessionStorage.getItem('pw')||'';
+const day=d=>new Date(d+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'});
+const lbl=s=>`${day(s.date)} ${s.start}–${s.end}`;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const api=(p,o={})=>fetch('/api/admin/'+p,{...o,headers:{'Content-Type':'application/json','x-admin-password':pw}});
+const ROLE={A:'Grupo A',B:'Grupo B',C:'Grupo C',P:'Professor(a)'};
+function cell(c,label){
+  const tot=c.expected??c.responded;
+  if(!c.responded&&!tot)return '<span class="pill warn" title="ninguém respondeu">–</span>';
+  const cls=c.ok?'ok':(c.responded<tot&&c.available===c.responded?'warn':'bad');
+  const tip=c.missing.length?`Não consegue: ${c.missing.join(', ')}`:(c.responded<tot?`Faltam ${tot-c.responded} responder`:'Todos conseguem');
+  return `<span class="pill ${cls}" title="${esc(tip)}">${c.available}/${tot}</span>`;
+}
+async function refresh(){
+  const r=await api('summary');
+  if(r.status===401){sessionStorage.removeItem('pw');$('#app').hidden=true;$('#login').hidden=false;$('#lmsg').innerHTML='<div class="msg err">Senha incorreta.</div>';return}
+  const j=await r.json();$('#login').hidden=true;$('#app').hidden=false;
+  // plano
+  $('#plan').innerHTML=j.plan?`<ul class="plan">${['A','B','C'].map(g=>`<li><b>Grupo ${g}:</b> ${lbl(j.plan[g])}</li>`).join('')}</ul><p class="muted">Professor(es) disponível em todos. Existem ${j.planCount>=20?'20+':j.planCount} combinações possíveis; esta é a primeira por ordem de data.</p>`
+    :`<p>Ainda não há combinação em que <b>cada grupo</b> tenha um horário próprio com o professor presente. Veja abaixo o que está bloqueando (células vermelhas/amarelas).</p>`;
+  // grade
+  $('#grid').innerHTML=`<table><tr><th>Horário</th><th>Prof.</th><th>A</th><th>B</th><th>C</th></tr>${j.perSlot.map(p=>`<tr class="${p.viable?'viable':''}"><td>${lbl(p.slot)}</td><td>${cell({...p.prof,expected:p.prof.responded},'P')}</td>${['A','B','C'].map(g=>`<td>${cell(p.groups[g])}</td>`).join('')}</tr>`).join('')||'<tr><td colspan=5 class="muted">Cadastre horários abaixo.</td></tr>'}</table>`;
+  // slots
+  $('#slotlist').innerHTML=j.slots.map(s=>`<span class="pill ok" style="margin:3px">${lbl(s)} <button class="del" data-slot="${s.id}">✕</button></span>`).join('');
+  document.querySelectorAll('[data-slot]').forEach(b=>b.onclick=async()=>{if(confirm('Remover este horário?')){await api('slots/'+b.dataset.slot,{method:'DELETE'});refresh()}});
+  ['A','B','C'].forEach(g=>{if(document.activeElement!==$('#s'+g))$('#s'+g).value=j.sizes[g]||''});
+  // respostas
+  $('#resp').innerHTML=j.responses.length?`<table><tr><th>Nome</th><th>Papel</th><th>Horários</th><th></th></tr>${j.responses.map(x=>`<tr><td>${esc(x.name)}</td><td>${ROLE[x.role]}</td><td>${x.slots.length}/${j.slots.length}</td><td><button class="del" data-resp="${x.id}">✕</button></td></tr>`).join('')}</table>`:'<p class="muted">Ninguém respondeu ainda.</p>';
+  document.querySelectorAll('[data-resp]').forEach(b=>b.onclick=async()=>{if(confirm('Apagar esta resposta?')){await api('responses/'+b.dataset.resp,{method:'DELETE'});refresh()}});
+}
+$('#go').onclick=()=>{pw=$('#pw').value;sessionStorage.setItem('pw',pw);refresh()};
+$('#pw').onkeydown=e=>{if(e.key==='Enter')$('#go').click()};
+$('#addslot').onclick=async()=>{
+  const r=await api('slots',{method:'POST',body:JSON.stringify({date:$('#d').value,start:$('#s').value,end:$('#e').value})});
+  if(!r.ok)return alert((await r.json()).error);refresh();
+};
+$('#savesz').onclick=async()=>{await api('settings',{method:'POST',body:JSON.stringify({sizes:{A:$('#sA').value,B:$('#sB').value,C:$('#sC').value}})});refresh()};
+if(pw)refresh();setInterval(()=>{if(pw&&!$('#app').hidden)refresh()},15000);
+</script></main></body></html>

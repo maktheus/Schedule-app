@@ -1,0 +1,8 @@
+{
+  "name": "schedule-app",
+  "version": "1.0.0",
+  "description": "Coleta de disponibilidade para marcar apresentações (grupos A/B/C + professor)",
+  "type": "module",
+  "scripts": { "start": "node server.js", "test": "node test.js" },
+  "engines": { "node": ">=22.13" }
+}
