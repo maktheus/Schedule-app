@@ -1,74 +1,247 @@
 <!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Monitor — apresentações</title><link rel="stylesheet" href="/style.css"></head><body><main>
-<h1>🧭 Painel do monitor</h1>
-<div id="login" class="card"><label for="pw">Senha</label><input type="password" id="pw"><p><button id="go">Entrar</button></p><div id="lmsg"></div></div>
+<title>Monitor — apresentações</title>
+<style>
+:root{--bg:#f4f6fa;--panel:#fff;--side:#111827;--side-fg:#cbd5e1;--side-act:#1f2937;--fg:#0f172a;--mut:#64748b;--bd:#e2e8f0;--acc:#4f46e5;--acc-soft:#eef2ff;
+  --ok:#16a34a;--ok-soft:#dcfce7;--bad:#dc2626;--bad-soft:#fee2e2;--warn:#ca8a04;--warn-soft:#fef9c3;--r:12px}
+@media(prefers-color-scheme:dark){:root{--bg:#0b0f17;--panel:#121826;--side:#0a0d14;--side-act:#1a2131;--fg:#e5e9f2;--mut:#8b95a8;--bd:#242c3d;--acc:#818cf8;--acc-soft:#1e2240;
+  --ok:#4ade80;--ok-soft:#12301e;--bad:#f87171;--bad-soft:#3a1515;--warn:#facc15;--warn-soft:#332a0a}}
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button{font:inherit;cursor:pointer;border:1px solid var(--bd);background:var(--panel);color:var(--fg);border-radius:8px;padding:7px 12px;font-weight:600}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}button.ghost{border-color:transparent;background:transparent}
+button.x{border:0;background:none;color:var(--mut);padding:2px 6px}button.x:hover{color:var(--bad)}
+input,select{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--bd);border-radius:8px;padding:8px 10px;width:100%}
+label{display:block;font-size:12px;font-weight:600;color:var(--mut);margin-bottom:4px;text-transform:uppercase;letter-spacing:.03em}
+/* login */
+#login{min-height:100%;display:grid;place-items:center;padding:20px}
+#login .box{width:100%;max-width:360px;background:var(--panel);border:1px solid var(--bd);border-radius:var(--r);padding:28px}
+#login h1{margin:0 0 4px;font-size:20px}#login p{margin:0 0 18px;color:var(--mut)}
+#login button{width:100%;margin-top:12px}.err{color:var(--bad);margin-top:10px;font-weight:600}
+/* layout */
+#app{display:grid;grid-template-columns:220px 1fr;min-height:100%}
+aside{background:var(--side);color:var(--side-fg);padding:18px 12px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh}
+.brand{color:#fff;font-weight:700;font-size:15px;padding:4px 10px 18px;display:flex;align-items:center;gap:8px}
+.brand i{width:28px;height:28px;border-radius:8px;background:var(--acc);display:grid;place-items:center;font-style:normal;color:#fff}
+nav a{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;color:var(--side-fg);text-decoration:none;font-weight:500}
+nav a:hover{background:var(--side-act)}nav a.on{background:var(--side-act);color:#fff}
+nav a b{margin-left:auto;font-size:11px;background:#334155;color:#fff;border-radius:99px;padding:1px 7px}
+aside .foot{margin-top:auto}aside .foot button{width:100%;background:transparent;color:var(--side-fg);border-color:#334155}
+.main{min-width:0}
+header{display:flex;align-items:center;gap:10px;padding:16px 28px;border-bottom:1px solid var(--bd);background:var(--panel);position:sticky;top:0;z-index:2}
+header h2{margin:0;font-size:18px}header .sub{color:var(--mut);font-size:12px;margin-left:4px}header .sp{flex:1}
+.content{padding:24px 28px;display:flex;flex-direction:column;gap:20px}
+.panel{background:var(--panel);border:1px solid var(--bd);border-radius:var(--r);min-width:0}
+.panel>.hd{display:flex;align-items:center;gap:8px;padding:14px 18px;border-bottom:1px solid var(--bd)}
+.panel>.hd h3{margin:0;font-size:14px}.panel>.hd .hint{color:var(--mut);font-size:12px;margin-left:auto}
+.panel>.bd{padding:16px 18px}.panel>.bd.flush{padding:0}
+.grid2{display:grid;grid-template-columns:1.2fr 1fr;gap:20px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.kpi{background:var(--panel);border:1px solid var(--bd);border-radius:var(--r);padding:16px 18px}
+.kpi .t{color:var(--mut);font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.03em}
+.kpi .v{font-size:26px;font-weight:700;margin-top:6px;line-height:1.1}.kpi .s{color:var(--mut);font-size:12px;margin-top:4px}
+.kpi .v.sm{font-size:17px}
+.bar{height:6px;background:var(--bd);border-radius:99px;overflow:hidden;margin-top:10px}.bar>i{display:block;height:100%;background:var(--acc)}
+table{width:100%;border-collapse:collapse}th,td{padding:10px 14px;border-bottom:1px solid var(--bd);text-align:left;vertical-align:middle}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);font-weight:600;background:var(--bg)}
+tr:last-child td{border-bottom:0}td.c,th.c{text-align:center}
+.scroll{overflow-x:auto}
+.tag{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--acc-soft);color:var(--acc);white-space:nowrap;margin:2px}
+.tag.ok{background:var(--ok-soft);color:var(--ok)}.tag.bad{background:var(--bad-soft);color:var(--bad)}.tag.warn{background:var(--warn-soft);color:var(--warn)}.tag.mut{background:var(--bg);color:var(--mut)}
+.g{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:6px;font-size:11px;font-weight:700;color:#fff;margin-right:2px}
+.gA{background:#6366f1}.gB{background:#0ea5e9}.gC{background:#f59e0b}.gP{background:#64748b}
+.sess{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
+.sess .s{border:1px solid var(--bd);border-radius:10px;padding:12px;background:var(--bg)}
+.sess .s .when{font-weight:700;margin-top:8px}.sess .s .m{color:var(--mut);font-size:12px;margin-top:2px}
+.alt{margin-top:16px;border-top:1px dashed var(--bd);padding-top:12px}
+.alt .row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 0;font-size:13px}
+.alt .n{font-weight:700;min-width:84px}
+.rk{display:grid;grid-template-columns:22px 1fr auto;gap:10px;align-items:center;padding:10px 18px;border-bottom:1px solid var(--bd)}
+.rk:last-child{border-bottom:0}.rk .pos{color:var(--mut);font-weight:700}.rk .when{font-weight:600}.rk .meta{color:var(--mut);font-size:12px}
+.hm{display:inline-block;min-width:54px;padding:6px 8px;border-radius:8px;font-weight:700;font-size:12px;text-align:center}
+.hm.ok{background:var(--ok-soft);color:var(--ok)}.hm.bad{background:var(--bad-soft);color:var(--bad)}.hm.warn{background:var(--warn-soft);color:var(--warn)}.hm.none{background:var(--bg);color:var(--mut)}
+.mx td.c{font-size:15px}.yes{color:var(--ok);font-weight:700}.no{color:var(--bd)}
+.empty{padding:28px;text-align:center;color:var(--mut)}
+.toolbar{display:flex;gap:10px;align-items:end;flex-wrap:wrap}.toolbar>div{min-width:140px}
+.form{display:grid;grid-template-columns:repeat(3,1fr) auto;gap:12px;align-items:end}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+.note{background:var(--warn-soft);color:var(--warn);border-radius:10px;padding:10px 14px;font-weight:600}
+[hidden]{display:none!important}
+@media(max-width:1000px){.kpis{grid-template-columns:repeat(2,1fr)}.grid2{grid-template-columns:1fr}}
+@media(max-width:720px){#app{grid-template-columns:1fr}aside{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center}
+  .brand{padding:4px 8px}header .sub{display:none}header button{white-space:nowrap}nav{display:flex;flex-wrap:wrap}aside .foot{margin:0 0 0 auto}.content,header{padding-left:14px;padding-right:14px}.form{grid-template-columns:1fr 1fr}}
+</style></head><body>
+
+<div id="login"><div class="box">
+  <h1>Painel do monitor</h1><p>Entre com a senha de administrador.</p>
+  <label for="pw">Senha</label><input type="password" id="pw" autocomplete="current-password">
+  <button class="pri" id="go">Entrar</button><div id="lmsg"></div>
+</div></div>
+
 <div id="app" hidden>
-  <div class="card"><h2 style="margin-top:0">Planos possíveis</h2>
-    <p class="muted">Cada linha é uma forma de dividir as equipes em sessões (separadas, duas juntas, todas juntas), com um horário que serve para todos daquela sessão<span id="profnote"></span>. Menos sessões primeiro.</p>
-    <div id="plans"></div></div>
-  <div class="card"><h2 style="margin-top:0">Equipes juntas × horários</h2>
-    <p class="muted">Para cada combinação de equipes, os horários em que todos os membros conseguem. 🏫 = todos podem presencial; 💻 = alguém só remoto.</p>
-    <div class="tbl" id="combos"></div></div>
-  <div class="card"><h2 style="margin-top:0">Melhores horários</h2>
-    <p class="muted">Ordenado por equipes completas e depois por número de pessoas disponíveis.</p>
-    <div class="tbl" id="rank"></div></div>
-  <div class="card"><h2 style="margin-top:0">Horário × quem consegue</h2>
-    <p class="muted">Verde = todos os que responderam conseguem. “x/y” = quantos conseguem / quantos responderam (ou esperados, se você informou o tamanho do grupo). Passe o mouse (ou toque) num x/y para ver quem não consegue.</p>
-    <div class="tbl" id="grid"></div></div>
-  <div class="card"><h2 style="margin-top:0">Configuração</h2>
-    <div class="row"><div><label>Data</label><input type="date" id="d"></div><div><label>Início</label><input type="time" id="s"></div><div><label>Fim</label><input type="time" id="e"></div><div><button id="addslot">Adicionar horário</button></div></div>
-    <p><button class="sec" id="addweek">Adicionar semana inteira (seg–sex) com esse início/fim</button> <span class="muted">usa a semana da data escolhida; padrão 08:00–10:00</span></p>
-    <div id="slotlist" style="margin-top:10px"></div>
-    <h3>Tamanho de cada grupo <span class="muted">(opcional — evita dar “verde” antes de todo mundo responder)</span></h3>
-    <div class="row"><div><label>A</label><input type="number" min="0" id="sA"></div><div><label>B</label><input type="number" min="0" id="sB"></div><div><label>C</label><input type="number" min="0" id="sC"></div><div><button class="sec" id="savesz">Salvar</button></div></div>
+  <aside>
+    <div class="brand"><i>📅</i>Apresentações</div>
+    <nav>
+      <a href="#overview" data-view="overview" class="on">📊 Visão geral</a>
+      <a href="#availability" data-view="availability">🗓️ Disponibilidade</a>
+      <a href="#responses" data-view="responses">👥 Respostas <b id="nResp">0</b></a>
+      <a href="#settings" data-view="settings">⚙️ Configuração</a>
+    </nav>
+    <div class="foot"><button id="logout">Sair</button></div>
+  </aside>
+  <div class="main">
+    <header><h2 id="title">Visão geral</h2><span class="sub" id="upd"></span><span class="sp"></span>
+      <button id="csv">⬇ CSV</button><button class="pri" id="reload">↻ Atualizar</button></header>
+    <div class="content">
+
+      <section data-sec="overview">
+        <div class="note" id="profnote" hidden>Nenhum professor respondeu ainda: os planos abaixo não exigem a presença dele.</div>
+        <div class="kpis" id="kpis" style="margin-top:0"></div>
+        <div class="grid2" style="margin-top:20px">
+          <div class="panel"><div class="hd"><h3>Plano recomendado</h3><span class="hint">menos sessões primeiro</span></div><div class="bd" id="plan"></div></div>
+          <div class="panel"><div class="hd"><h3>Melhores horários</h3><span class="hint">equipes completas · pessoas</span></div><div class="bd flush" id="rank"></div></div>
+        </div>
+        <div class="panel" style="margin-top:20px"><div class="hd"><h3>Combinações entre equipes</h3><span class="hint">✓ todos conseguem · 🏫 todos podem presencial · 💻 alguém só remoto</span></div>
+          <div class="bd flush scroll" id="combos"></div></div>
+      </section>
+
+      <section data-sec="availability" hidden>
+        <div class="panel"><div class="hd"><h3>Quem consegue em cada horário</h3><span class="hint">verde = todos do grupo · passe o mouse para ver quem falta</span></div>
+          <div class="bd flush scroll" id="grid"></div></div>
+      </section>
+
+      <section data-sec="responses" hidden>
+        <div class="panel"><div class="hd"><h3>Respostas</h3>
+          <div class="toolbar" style="margin-left:auto"><div><input id="q" placeholder="Buscar nome ou email"></div>
+            <div><select id="fRole"><option value="">Todos os papéis</option><option value="A">Grupo A</option><option value="B">Grupo B</option><option value="C">Grupo C</option><option value="P">Professor(a)</option></select></div></div></div>
+          <div class="bd flush scroll" id="resp"></div></div>
+      </section>
+
+      <section data-sec="settings" hidden>
+        <div class="panel"><div class="hd"><h3>Horários candidatos</h3></div><div class="bd">
+          <div class="form"><div><label>Data</label><input type="date" id="d"></div><div><label>Início</label><input type="time" id="s" value="08:00"></div><div><label>Fim</label><input type="time" id="e" value="10:00"></div>
+            <div style="display:flex;gap:8px"><button class="pri" id="addslot">Adicionar</button><button id="addweek" title="Cria seg–sex da semana da data escolhida">+ Semana (seg–sex)</button></div></div>
+          <div class="chips" id="slotlist"></div></div></div>
+        <div class="panel" style="margin-top:20px"><div class="hd"><h3>Tamanho de cada grupo</h3><span class="hint">opcional · evita dar “verde” antes de todos responderem</span></div><div class="bd">
+          <div class="form"><div><label>Grupo A</label><input type="number" min="0" id="sA"></div><div><label>Grupo B</label><input type="number" min="0" id="sB"></div><div><label>Grupo C</label><input type="number" min="0" id="sC"></div><div><button class="pri" id="savesz">Salvar</button></div></div></div></div>
+      </section>
+
+    </div>
   </div>
-  <div class="card"><h2 style="margin-top:0">Respostas</h2><p><button class="sec" id="csv">Baixar CSV</button></p><div class="tbl" id="resp"></div></div>
 </div>
+
 <script>
-const $=s=>document.querySelector(s);
-let pw=sessionStorage.getItem('pw')||'';
-const day=d=>new Date(d+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'});
-const lbl=s=>`${day(s.date)} ${s.start}–${s.end}`;
-const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const api=(p,o={})=>fetch('/api/admin/'+p,{...o,headers:{'Content-Type':'application/json','x-admin-password':pw}});
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+let pw=sessionStorage.getItem('pw')||'',last=null;
+const GR=['A','B','C'];
 const ROLE={A:'Grupo A',B:'Grupo B',C:'Grupo C',P:'Professor(a)'};
 const MOD={presencial:'Só presencial',remoto:'Só remoto',ambos:'Tanto faz'};
-let last=null;
-function cell(c,label){
-  const tot=c.expected??c.responded;
-  if(!c.responded&&!tot)return '<span class="pill warn" title="ninguém respondeu">–</span>';
+const TITLES={overview:'Visão geral',availability:'Disponibilidade',responses:'Respostas',settings:'Configuração'};
+const day=d=>new Date(d+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'});
+const lbl=s=>`${day(s.date)} ${s.start}–${s.end}`;
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const badge=g=>`<span class="g g${g}">${g}</span>`;
+const mod=p=>p?'🏫':'💻';
+const api=(p,o={})=>fetch('/api/admin/'+p,{...o,headers:{'Content-Type':'application/json','x-admin-password':pw}});
+
+function show(view){
+  if(!TITLES[view])view='overview';
+  $$('[data-sec]').forEach(s=>s.hidden=s.dataset.sec!==view);
+  $$('nav a').forEach(a=>a.classList.toggle('on',a.dataset.view===view));
+  $('#title').textContent=TITLES[view];
+}
+window.onhashchange=()=>show(location.hash.slice(1));
+
+function heat(c,tot){
+  tot=tot??c.expected??c.responded;
+  if(!tot)return '<span class="hm none" title="ninguém respondeu">–</span>';
   const cls=c.ok?'ok':(c.responded<tot&&c.available===c.responded?'warn':'bad');
   const tip=c.missing.length?`Não consegue: ${c.missing.join(', ')}`:(c.responded<tot?`Faltam ${tot-c.responded} responder`:'Todos conseguem');
-  return `<span class="pill ${cls}" title="${esc(tip)}">${c.available}/${tot}</span>`;
+  return `<span class="hm ${cls}" title="${esc(tip)}">${c.available}/${tot}</span>`;
 }
+
+function render(j){
+  last=j;
+  $('#upd').textContent='atualizado às '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+  $('#nResp').textContent=j.responses.length;
+  $('#profnote').hidden=j.profRequired||!j.responses.length;
+
+  // KPIs
+  const cnt=r=>j.responses.filter(x=>x.role===r).length;
+  const exp=GR.reduce((a,g)=>a+Math.max(+j.sizes[g]||0,cnt(g)),0);
+  const students=GR.reduce((a,g)=>a+cnt(g),0);
+  const best=j.ranking[0], plan=j.plans[0];
+  const pres=j.responses.filter(r=>r.modality!=='remoto').length;
+  $('#kpis').innerHTML=`
+    <div class="kpi"><div class="t">Respostas de alunos</div><div class="v">${students}${exp>students?`<span style="color:var(--mut);font-size:16px"> / ${exp}</span>`:''}</div>
+      <div class="s">${GR.map(g=>`${g}: ${cnt(g)}`).join(' · ')} · Prof: ${cnt('P')}</div>${exp?`<div class="bar"><i style="width:${Math.min(100,students/exp*100)}%"></i></div>`:''}</div>
+    <div class="kpi"><div class="t">Melhor horário</div><div class="v sm">${best?lbl(best.slot):'—'}</div>
+      <div class="s">${best?`${best.available}/${best.responded} pessoas · equipes ${best.okGroups.join(', ')||'nenhuma'} completas`:'sem dados'}</div></div>
+    <div class="kpi"><div class="t">Mínimo de sessões</div><div class="v">${plan?plan.sessions.length:'—'}</div>
+      <div class="s">${plan?plan.sessions.map(s=>s.groups.join('+')).join(' · '):'nenhum plano cobre as 3 equipes'}</div></div>
+    <div class="kpi"><div class="t">Podem presencial</div><div class="v">${pres}<span style="color:var(--mut);font-size:16px"> / ${j.responses.length}</span></div>
+      <div class="s">${j.responses.filter(r=>r.modality==='remoto').length} só remoto</div>${j.responses.length?`<div class="bar"><i style="width:${pres/j.responses.length*100}%"></i></div>`:''}</div>`;
+
+  // Plano recomendado + alternativas
+  $('#plan').innerHTML=plan?`<div class="sess">${plan.sessions.map((s,i)=>`<div class="s"><div>${s.groups.map(badge).join('')}</div>
+      <div class="when">${lbl(s.slot)}</div><div class="m">Sessão ${i+1} · ${s.presencial?'🏫 todos podem presencial':'💻 alguém só remoto'}</div></div>`).join('')}</div>
+    <div class="m" style="color:var(--mut);font-size:12px;margin-top:10px">${plan.count>=50?'50+':plan.count} forma(s) de montar essa divisão.</div>
+    ${j.plans.length>1?`<div class="alt"><label>Outras divisões possíveis</label>${j.plans.slice(1).map(p=>`<div class="row"><span class="n">${p.sessions.length} sessões</span>${p.sessions.map(s=>`<span class="tag">${s.groups.join('+')} · ${lbl(s.slot)} ${mod(s.presencial)}</span>`).join('')}</div>`).join('')}</div>`:''}`
+    :`<div class="empty">Ainda não há divisão que cubra as 3 equipes.<br>Veja em <a href="#availability">Disponibilidade</a> o que está bloqueando.</div>`;
+
+  // Ranking
+  const maxA=Math.max(1,...j.ranking.map(r=>r.responded));
+  $('#rank').innerHTML=j.ranking.length?j.ranking.slice(0,6).map((r,i)=>`<div class="rk"><span class="pos">${i+1}</span>
+      <div><div class="when">${lbl(r.slot)}</div><div class="meta">${r.okGroups.length?r.okGroups.map(badge).join(''):'nenhuma equipe completa'} · ${r.presencial}/${r.available} presencial</div>
+      <div class="bar"><i style="width:${r.available/maxA*100}%"></i></div></div><b>${r.available}/${r.responded}</b></div>`).join('')
+    :'<div class="empty">Sem horários viáveis ainda.</div>';
+
+  // Matriz de combinações
+  const slots=j.slots;
+  $('#combos').innerHTML=slots.length?`<table class="mx"><tr><th>Equipes</th>${slots.map(s=>`<th class="c">${day(s.date)}<br>${s.start}</th>`).join('')}<th class="c">Total</th></tr>
+    ${j.combos.map(c=>{const ok=Object.fromEntries(c.slots.map(s=>[s.id,s]));
+      return `<tr><td>${c.groups.map(badge).join('')}</td>${slots.map(s=>`<td class="c">${ok[s.id]?`<span class="yes">✓</span> ${mod(ok[s.id].presencial)}`:'<span class="no">·</span>'}</td>`).join('')}<td class="c"><b>${c.slots.length}</b></td></tr>`}).join('')}</table>`
+    :'<div class="empty">Cadastre horários em <a href="#settings">Configuração</a>.</div>';
+
+  // Heatmap
+  $('#grid').innerHTML=j.perSlot.length?`<table><tr><th>Horário</th><th class="c">Professor</th>${GR.map(g=>`<th class="c">Grupo ${g}</th>`).join('')}<th class="c">Pessoas</th><th class="c">Presencial</th><th>Status</th></tr>
+    ${j.perSlot.map(p=>`<tr><td><b>${lbl(p.slot)}</b></td><td class="c">${p.prof.responded?heat(p.prof,p.prof.responded):'<span class="hm none">–</span>'}</td>
+      ${GR.map(g=>`<td class="c">${heat(p.groups[g])}</td>`).join('')}<td class="c">${p.total.available}/${p.total.responded}</td><td class="c">${p.total.presencial}/${p.total.available}</td>
+      <td>${p.viable?`<span class="tag ok">serve p/ ${p.okGroups.join(', ')}</span>`:'<span class="tag mut">não serve</span>'}</td></tr>`).join('')}</table>`
+    :'<div class="empty">Cadastre horários em <a href="#settings">Configuração</a>.</div>';
+
+  renderResp();
+
+  // Configuração
+  $('#slotlist').innerHTML=slots.length?slots.map(s=>`<span class="tag">${lbl(s)}<button class="x" data-slot="${s.id}" title="Remover">✕</button></span>`).join(''):'<span style="color:var(--mut)">Nenhum horário cadastrado.</span>';
+  $$('[data-slot]').forEach(b=>b.onclick=async()=>{if(confirm('Remover este horário?')){await api('slots/'+b.dataset.slot,{method:'DELETE'});refresh()}});
+  GR.forEach(g=>{if(document.activeElement!==$('#s'+g))$('#s'+g).value=j.sizes[g]||''});
+}
+
+function renderResp(){
+  const j=last;if(!j)return;
+  const q=$('#q').value.trim().toLowerCase(),f=$('#fRole').value;
+  const byId=Object.fromEntries(j.slots.map(s=>[s.id,s]));
+  const rows=j.responses.filter(x=>(!f||x.role===f)&&(!q||x.name.toLowerCase().includes(q)||(x.email||'').includes(q)));
+  $('#resp').innerHTML=rows.length?`<table><tr><th>Nome</th><th>Email</th><th>Papel</th><th>Modalidade</th><th>Horários marcados</th><th></th></tr>
+    ${rows.map(x=>`<tr><td><b>${esc(x.name)}</b></td><td>${esc(x.email||'–')}</td><td>${badge(x.role)} ${ROLE[x.role]}</td>
+      <td><span class="tag ${x.modality==='remoto'?'warn':x.modality==='presencial'?'ok':'mut'}">${MOD[x.modality]||'–'}</span></td>
+      <td>${x.slots.filter(i=>byId[i]).map(i=>`<span class="tag">${lbl(byId[i])}</span>`).join('')||'<span style="color:var(--mut)">nenhum</span>'}</td>
+      <td><button class="x" data-resp="${x.id}" title="Apagar">✕</button></td></tr>`).join('')}</table>`
+    :`<div class="empty">${j.responses.length?'Nenhuma resposta com esse filtro.':'Ninguém respondeu ainda.'}</div>`;
+  $$('[data-resp]').forEach(b=>b.onclick=async()=>{if(confirm('Apagar esta resposta?')){await api('responses/'+b.dataset.resp,{method:'DELETE'});refresh()}});
+}
+
 async function refresh(){
   const r=await api('summary');
-  if(r.status===401){sessionStorage.removeItem('pw');$('#app').hidden=true;$('#login').hidden=false;$('#lmsg').innerHTML='<div class="msg err">Senha incorreta.</div>';return}
-  const j=await r.json();$('#login').hidden=true;$('#app').hidden=false;
-  last=j;
-  const G=gs=>gs.map(g=>'Grupo '+g).join(' + ');
-  const mod=p=>p?'🏫':'💻';
-  $('#profnote').textContent=j.profRequired?' e com o professor presente':' (nenhum professor respondeu ainda, então a presença dele não está sendo exigida)';
-  // planos
-  $('#plans').innerHTML=j.plans.length?`<ul class="plan">${j.plans.map(p=>`<li><b>${p.sessions.length} sessão(ões):</b> ${p.sessions.map(s=>`${G(s.groups)} → ${lbl(s.slot)} ${mod(s.presencial)}`).join(' · ')} <span class="muted">(${p.count>=50?'50+':p.count} opção(ões))</span></li>`).join('')}</ul>`
-    :`<p>Ainda não há nenhum plano que cubra as 3 equipes. Veja abaixo o que está bloqueando (células vermelhas/amarelas).</p>`;
-  // combinações
-  $('#combos').innerHTML=`<table><tr><th>Equipes</th><th>Horários em que todos conseguem</th></tr>${j.combos.map(c=>`<tr><td>${G(c.groups)}</td><td style="text-align:left">${c.slots.length?c.slots.map(s=>`<span class="pill ok" style="margin:2px">${lbl(s)} ${mod(s.presencial)}</span>`).join(''):'<span class="muted">nenhum</span>'}</td></tr>`).join('')}</table>`;
-  // ranking
-  $('#rank').innerHTML=j.ranking.length?`<table><tr><th>Horário</th><th>Equipes completas</th><th>Pessoas</th><th>Presencial</th></tr>${j.ranking.map(r=>`<tr><td>${lbl(r.slot)}</td><td>${r.okGroups.join(', ')||'–'}</td><td>${r.available}/${r.responded}</td><td>${r.presencial}/${r.available}</td></tr>`).join('')}</table>`:'<p class="muted">Sem dados ainda.</p>';
-  // grade
-  $('#grid').innerHTML=`<table><tr><th>Horário</th><th>Prof.</th><th>A</th><th>B</th><th>C</th></tr>${j.perSlot.map(p=>`<tr class="${p.viable?'viable':''}"><td>${lbl(p.slot)}</td><td>${cell({...p.prof,expected:p.prof.responded},'P')}</td>${['A','B','C'].map(g=>`<td>${cell(p.groups[g])}</td>`).join('')}</tr>`).join('')||'<tr><td colspan=5 class="muted">Cadastre horários abaixo.</td></tr>'}</table>`;
-  // slots
-  $('#slotlist').innerHTML=j.slots.map(s=>`<span class="pill ok" style="margin:3px">${lbl(s)} <button class="del" data-slot="${s.id}">✕</button></span>`).join('');
-  document.querySelectorAll('[data-slot]').forEach(b=>b.onclick=async()=>{if(confirm('Remover este horário?')){await api('slots/'+b.dataset.slot,{method:'DELETE'});refresh()}});
-  ['A','B','C'].forEach(g=>{if(document.activeElement!==$('#s'+g))$('#s'+g).value=j.sizes[g]||''});
-  // respostas
-  const byId=Object.fromEntries(j.slots.map(s=>[s.id,s]));
-  $('#resp').innerHTML=j.responses.length?`<table><tr><th>Nome</th><th>Email</th><th>Papel</th><th>Modalidade</th><th>Horários</th><th></th></tr>${j.responses.map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(x.email||'–')}</td><td>${ROLE[x.role]}</td><td>${MOD[x.modality]||'–'}</td><td style="text-align:left">${x.slots.filter(i=>byId[i]).map(i=>`<span class="pill ok" style="margin:2px">${lbl(byId[i])}</span>`).join('')||'<span class="muted">nenhum</span>'}</td><td><button class="del" data-resp="${x.id}">✕</button></td></tr>`).join('')}</table>`:'<p class="muted">Ninguém respondeu ainda.</p>';
-  document.querySelectorAll('[data-resp]').forEach(b=>b.onclick=async()=>{if(confirm('Apagar esta resposta?')){await api('responses/'+b.dataset.resp,{method:'DELETE'});refresh()}});
+  if(r.status===401){sessionStorage.removeItem('pw');pw='';$('#app').hidden=true;$('#login').hidden=false;$('#lmsg').innerHTML='<div class="err">Senha incorreta.</div>';return}
+  const j=await r.json();$('#login').hidden=true;$('#app').hidden=false;render(j);
 }
+
 $('#go').onclick=()=>{pw=$('#pw').value;sessionStorage.setItem('pw',pw);refresh()};
 $('#pw').onkeydown=e=>{if(e.key==='Enter')$('#go').click()};
+$('#logout').onclick=()=>{sessionStorage.removeItem('pw');pw='';$('#pw').value='';$('#lmsg').innerHTML='';$('#app').hidden=true;$('#login').hidden=false};
+$('#reload').onclick=refresh;
+$('#q').oninput=renderResp;$('#fRole').onchange=renderResp;
 $('#addslot').onclick=async()=>{
   const r=await api('slots',{method:'POST',body:JSON.stringify({date:$('#d').value,start:$('#s').value,end:$('#e').value})});
   if(!r.ok)return alert((await r.json()).error);refresh();
@@ -84,11 +257,12 @@ $('#addweek').onclick=async()=>{
   refresh();
 };
 $('#csv').onclick=()=>{
-  if(!last)return;const byId=Object.fromEntries(last.slots.map(s=>[s.id,s]));
-  const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
+  if(!last)return;
+  const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
   const rows=[['nome','email','papel','modalidade',...last.slots.map(lbl)],...last.responses.map(x=>[x.name,x.email,ROLE[x.role],MOD[x.modality]||'',...last.slots.map(s=>x.slots.includes(s.id)?'sim':'')])];
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+rows.map(r=>r.map(q).join(';')).join('\n')],{type:'text/csv'}));a.download='respostas.csv';a.click();
 };
 $('#savesz').onclick=async()=>{await api('settings',{method:'POST',body:JSON.stringify({sizes:{A:$('#sA').value,B:$('#sB').value,C:$('#sC').value}})});refresh()};
+show(location.hash.slice(1));
 if(pw)refresh();setInterval(()=>{if(pw&&!$('#app').hidden)refresh()},15000);
-</script></main></body></html>
+</script></body></html>
