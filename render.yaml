@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: schedule-app
+    runtime: docker
+    plan: starter          # disco persistente exige plano pago no Render
+    envVars:
+      - key: ADMIN_PASSWORD
+        generateValue: true   # veja o valor em Environment no painel do Render
+    disk:
+      name: data
+      mountPath: /data
+      sizeGB: 1

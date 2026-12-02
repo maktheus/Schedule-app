@@ -27,3 +27,12 @@ ADMIN_PASSWORD=suasenha node server.js   # precisa de Node >= 22.13, sem npm ins
 ```bash
 npm test
 ```
+
+## Deploy
+
+O `Dockerfile` roda em qualquer lugar; o banco fica em `/data/app.db`, então **monte um volume em `/data`**
+(sem isso, os dados somem a cada deploy). Defina `ADMIN_PASSWORD`.
+
+- **Render:** New → Blueprint → aponte para este repositório (usa `render.yaml`; plano pago por causa do disco).
+- **Fly.io:** `fly launch` + `fly volumes create data --size 1` + montar em `/data` + `fly secrets set ADMIN_PASSWORD=...`.
+- **VPS:** `docker build -t schedule . && docker run -d -p 80:3000 -v schedule-data:/data -e ADMIN_PASSWORD=... schedule`.
