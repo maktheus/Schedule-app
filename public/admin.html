@@ -118,7 +118,7 @@ tr:last-child td{border-bottom:0}td.c,th.c{text-align:center}
 
       <section data-sec="settings" hidden>
         <div class="panel"><div class="hd"><h3>Horários candidatos</h3></div><div class="bd">
-          <div class="form"><div><label>Data</label><input type="date" id="d"></div><div><label>Início</label><input type="time" id="s" value="20:00"></div><div><label>Fim</label><input type="time" id="e" value="22:00"></div>
+          <div class="form"><div><label>Data</label><input type="date" id="d"></div><div><label>Início</label><input type="time" id="s" value="08:00"></div><div><label>Fim</label><input type="time" id="e" value="22:00"></div>
             <div><label>Blocos de</label><select id="step"><option value="60" selected>1 hora</option><option value="30">30 min</option><option value="0">Período inteiro</option></select></div>
             <div style="display:flex;gap:8px"><button class="pri" id="addslot">Adicionar</button><button id="addweek" title="Cria seg–sex da semana da data escolhida">+ Semana (seg–sex)</button></div></div>
           <div class="chips" id="slotlist"></div></div></div>
@@ -243,11 +243,11 @@ $('#pw').onkeydown=e=>{if(e.key==='Enter')$('#go').click()};
 $('#logout').onclick=()=>{sessionStorage.removeItem('pw');pw='';$('#pw').value='';$('#lmsg').innerHTML='';$('#app').hidden=true;$('#login').hidden=false};
 $('#reload').onclick=refresh;
 $('#q').oninput=renderResp;$('#fRole').onchange=renderResp;
-// Divide início–fim em blocos (padrão 1h). Ex.: 20:00–22:00 → 20–21 e 21–22.
+// Divide início–fim em blocos (padrão 1h). Ex.: 08:00–22:00 → 08–09, 09–10, …, 21–22.
 const toMin=t=>{const[h,m]=t.split(':').map(Number);return h*60+m};
 const toHM=m=>`${String(Math.floor(m/60)).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`;
 function blocks(){
-  const s=toMin($('#s').value||'20:00'),e=toMin($('#e').value||'22:00'),step=+$('#step').value;
+  const s=toMin($('#s').value||'08:00'),e=toMin($('#e').value||'22:00'),step=+$('#step').value;
   if(e<=s)return null;
   if(!step)return [[toHM(s),toHM(e)]];
   const out=[];for(let t=s;t<e;t+=step)out.push([toHM(t),toHM(Math.min(t+step,e))]);return out;
