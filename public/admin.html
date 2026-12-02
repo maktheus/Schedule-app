@@ -62,7 +62,7 @@ tr:last-child td{border-bottom:0}td.c,th.c{text-align:center}
 .mx td.c{font-size:15px}.yes{color:var(--ok);font-weight:700}.no{color:var(--bd)}
 .empty{padding:28px;text-align:center;color:var(--mut)}
 .toolbar{display:flex;gap:10px;align-items:end;flex-wrap:wrap}.toolbar>div{min-width:140px}
-.form{display:grid;grid-template-columns:repeat(3,1fr) auto;gap:12px;align-items:end}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;align-items:end}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
 .note{background:var(--warn-soft);color:var(--warn);border-radius:10px;padding:10px 14px;font-weight:600}
 [hidden]{display:none!important}
@@ -118,7 +118,8 @@ tr:last-child td{border-bottom:0}td.c,th.c{text-align:center}
 
       <section data-sec="settings" hidden>
         <div class="panel"><div class="hd"><h3>Horários candidatos</h3></div><div class="bd">
-          <div class="form"><div><label>Data</label><input type="date" id="d"></div><div><label>Início</label><input type="time" id="s" value="08:00"></div><div><label>Fim</label><input type="time" id="e" value="10:00"></div>
+          <div class="form"><div><label>Data</label><input type="date" id="d"></div><div><label>Início</label><input type="time" id="s" value="20:00"></div><div><label>Fim</label><input type="time" id="e" value="22:00"></div>
+            <div><label>Blocos de</label><select id="step"><option value="60" selected>1 hora</option><option value="30">30 min</option><option value="0">Período inteiro</option></select></div>
             <div style="display:flex;gap:8px"><button class="pri" id="addslot">Adicionar</button><button id="addweek" title="Cria seg–sex da semana da data escolhida">+ Semana (seg–sex)</button></div></div>
           <div class="chips" id="slotlist"></div></div></div>
         <div class="panel" style="margin-top:20px"><div class="hd"><h3>Tamanho de cada grupo</h3><span class="hint">opcional · evita dar “verde” antes de todos responderem</span></div><div class="bd">
@@ -242,19 +243,30 @@ $('#pw').onkeydown=e=>{if(e.key==='Enter')$('#go').click()};
 $('#logout').onclick=()=>{sessionStorage.removeItem('pw');pw='';$('#pw').value='';$('#lmsg').innerHTML='';$('#app').hidden=true;$('#login').hidden=false};
 $('#reload').onclick=refresh;
 $('#q').oninput=renderResp;$('#fRole').onchange=renderResp;
-$('#addslot').onclick=async()=>{
-  const r=await api('slots',{method:'POST',body:JSON.stringify({date:$('#d').value,start:$('#s').value,end:$('#e').value})});
-  if(!r.ok)return alert((await r.json()).error);refresh();
-};
-$('#addweek').onclick=async()=>{
-  if(!$('#d').value)return alert('Escolha uma data da semana desejada.');
-  const start=$('#s').value||'08:00',end=$('#e').value||'10:00';
-  const d=new Date($('#d').value+'T12:00:00');d.setDate(d.getDate()-((d.getDay()+6)%7)); // volta para segunda
-  for(let i=0;i<5;i++){const x=new Date(d);x.setDate(d.getDate()+i);
-    const iso=`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`;
-    const r=await api('slots',{method:'POST',body:JSON.stringify({date:iso,start,end})});
+// Divide início–fim em blocos (padrão 1h). Ex.: 20:00–22:00 → 20–21 e 21–22.
+const toMin=t=>{const[h,m]=t.split(':').map(Number);return h*60+m};
+const toHM=m=>`${String(Math.floor(m/60)).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`;
+function blocks(){
+  const s=toMin($('#s').value||'20:00'),e=toMin($('#e').value||'22:00'),step=+$('#step').value;
+  if(e<=s)return null;
+  if(!step)return [[toHM(s),toHM(e)]];
+  const out=[];for(let t=s;t<e;t+=step)out.push([toHM(t),toHM(Math.min(t+step,e))]);return out;
+}
+async function addSlots(dates){
+  const bl=blocks();if(!bl)return alert('O fim deve ser depois do início.');
+  const have=new Set((last?.slots||[]).map(s=>`${s.date} ${s.start} ${s.end}`));
+  for(const date of dates)for(const[start,end]of bl){
+    if(have.has(`${date} ${start} ${end}`))continue; // não duplica
+    const r=await api('slots',{method:'POST',body:JSON.stringify({date,start,end})});
     if(!r.ok)return alert((await r.json()).error)}
   refresh();
+}
+$('#addslot').onclick=()=>{if(!$('#d').value)return alert('Escolha a data.');addSlots([$('#d').value])};
+$('#addweek').onclick=()=>{
+  if(!$('#d').value)return alert('Escolha uma data da semana desejada.');
+  const d=new Date($('#d').value+'T12:00:00');d.setDate(d.getDate()-((d.getDay()+6)%7)); // volta para segunda
+  addSlots([0,1,2,3,4].map(i=>{const x=new Date(d);x.setDate(d.getDate()+i);
+    return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`}));
 };
 $('#csv').onclick=()=>{
   if(!last)return;
