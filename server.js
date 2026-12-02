@@ -4,7 +4,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
-import { analyze, GROUPS } from './analysis.js';
+import { analyze, GROUPS, MODALITIES } from './analysis.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = process.env.PORT || 3000;
@@ -23,6 +23,10 @@ db.exec(`
     updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, UNIQUE(name COLLATE NOCASE, role));
   CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 `);
+// migração: bancos criados antes de email/modalidade
+const cols = db.prepare('PRAGMA table_info(responses)').all().map((c) => c.name);
+if (!cols.includes('email')) db.exec("ALTER TABLE responses ADD COLUMN email TEXT NOT NULL DEFAULT ''");
+if (!cols.includes('modality')) db.exec("ALTER TABLE responses ADD COLUMN modality TEXT NOT NULL DEFAULT 'ambos'");
 
 const q = {
   slots: () => db.prepare('SELECT * FROM slots ORDER BY date, start').all(),
@@ -58,16 +62,24 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/slots' && req.method === 'GET') return send(res, 200, { slots: q.slots() });
 
     if (p === '/api/respond' && req.method === 'POST') {
-      const { name, role, slots } = await readBody(req);
+      const { name, email, role, modality, slots } = await readBody(req);
       const n = String(name || '').trim().replace(/\s+/g, ' ');
+      const em = String(email || '').trim().toLowerCase();
       if (n.length < 2 || n.length > 60) return send(res, 400, { error: 'Informe seu nome (2 a 60 caracteres).' });
+      if (em.length > 120 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) return send(res, 400, { error: 'Informe um email válido.' });
       if (![...GROUPS, 'P'].includes(role)) return send(res, 400, { error: 'Grupo inválido.' });
+      if (!MODALITIES.includes(modality)) return send(res, 400, { error: 'Diga se consegue presencial, remoto ou ambos.' });
       if (!Array.isArray(slots)) return send(res, 400, { error: 'Horários inválidos.' });
       const valid = new Set(q.slots().map((s) => s.id));
       const ids = [...new Set(slots.map(Number))].filter((i) => valid.has(i));
-      db.prepare(`INSERT INTO responses (name, role, slots) VALUES (?,?,?)
-        ON CONFLICT(name, role) DO UPDATE SET slots=excluded.slots, updated_at=CURRENT_TIMESTAMP`)
-        .run(n, role, JSON.stringify(ids));
+      // Mesma pessoa (mesmo email, ou mesmo nome no mesmo grupo) substitui a resposta anterior.
+      db.exec('BEGIN');
+      try {
+        db.prepare("DELETE FROM responses WHERE (email<>'' AND email=?) OR (name=? COLLATE NOCASE AND role=?)").run(em, n, role);
+        db.prepare('INSERT INTO responses (name, email, role, modality, slots) VALUES (?,?,?,?,?)')
+          .run(n, em, role, modality, JSON.stringify(ids));
+        db.exec('COMMIT');
+      } catch (e) { db.exec('ROLLBACK'); throw e; }
       return send(res, 200, { ok: true, count: ids.length });
     }
 

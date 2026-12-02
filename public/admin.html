@@ -3,17 +3,26 @@
 <h1>🧭 Painel do monitor</h1>
 <div id="login" class="card"><label for="pw">Senha</label><input type="password" id="pw"><p><button id="go">Entrar</button></p><div id="lmsg"></div></div>
 <div id="app" hidden>
-  <div class="card"><h2 style="margin-top:0">Plano sugerido</h2><div id="plan"></div></div>
+  <div class="card"><h2 style="margin-top:0">Planos possíveis</h2>
+    <p class="muted">Cada linha é uma forma de dividir as equipes em sessões (separadas, duas juntas, todas juntas), com um horário que serve para todos daquela sessão<span id="profnote"></span>. Menos sessões primeiro.</p>
+    <div id="plans"></div></div>
+  <div class="card"><h2 style="margin-top:0">Equipes juntas × horários</h2>
+    <p class="muted">Para cada combinação de equipes, os horários em que todos os membros conseguem. 🏫 = todos podem presencial; 💻 = alguém só remoto.</p>
+    <div class="tbl" id="combos"></div></div>
+  <div class="card"><h2 style="margin-top:0">Melhores horários</h2>
+    <p class="muted">Ordenado por equipes completas e depois por número de pessoas disponíveis.</p>
+    <div class="tbl" id="rank"></div></div>
   <div class="card"><h2 style="margin-top:0">Horário × quem consegue</h2>
     <p class="muted">Verde = todos os que responderam conseguem. “x/y” = quantos conseguem / quantos responderam (ou esperados, se você informou o tamanho do grupo). Passe o mouse (ou toque) num x/y para ver quem não consegue.</p>
     <div class="tbl" id="grid"></div></div>
   <div class="card"><h2 style="margin-top:0">Configuração</h2>
     <div class="row"><div><label>Data</label><input type="date" id="d"></div><div><label>Início</label><input type="time" id="s"></div><div><label>Fim</label><input type="time" id="e"></div><div><button id="addslot">Adicionar horário</button></div></div>
+    <p><button class="sec" id="addweek">Adicionar semana inteira (seg–sex) com esse início/fim</button> <span class="muted">usa a semana da data escolhida; padrão 08:00–10:00</span></p>
     <div id="slotlist" style="margin-top:10px"></div>
     <h3>Tamanho de cada grupo <span class="muted">(opcional — evita dar “verde” antes de todo mundo responder)</span></h3>
     <div class="row"><div><label>A</label><input type="number" min="0" id="sA"></div><div><label>B</label><input type="number" min="0" id="sB"></div><div><label>C</label><input type="number" min="0" id="sC"></div><div><button class="sec" id="savesz">Salvar</button></div></div>
   </div>
-  <div class="card"><h2 style="margin-top:0">Respostas</h2><div id="resp"></div></div>
+  <div class="card"><h2 style="margin-top:0">Respostas</h2><p><button class="sec" id="csv">Baixar CSV</button></p><div class="tbl" id="resp"></div></div>
 </div>
 <script>
 const $=s=>document.querySelector(s);
@@ -23,6 +32,8 @@ const lbl=s=>`${day(s.date)} ${s.start}–${s.end}`;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const api=(p,o={})=>fetch('/api/admin/'+p,{...o,headers:{'Content-Type':'application/json','x-admin-password':pw}});
 const ROLE={A:'Grupo A',B:'Grupo B',C:'Grupo C',P:'Professor(a)'};
+const MOD={presencial:'Só presencial',remoto:'Só remoto',ambos:'Tanto faz'};
+let last=null;
 function cell(c,label){
   const tot=c.expected??c.responded;
   if(!c.responded&&!tot)return '<span class="pill warn" title="ninguém respondeu">–</span>';
@@ -34,9 +45,17 @@ async function refresh(){
   const r=await api('summary');
   if(r.status===401){sessionStorage.removeItem('pw');$('#app').hidden=true;$('#login').hidden=false;$('#lmsg').innerHTML='<div class="msg err">Senha incorreta.</div>';return}
   const j=await r.json();$('#login').hidden=true;$('#app').hidden=false;
-  // plano
-  $('#plan').innerHTML=j.plan?`<ul class="plan">${['A','B','C'].map(g=>`<li><b>Grupo ${g}:</b> ${lbl(j.plan[g])}</li>`).join('')}</ul><p class="muted">Professor(es) disponível em todos. Existem ${j.planCount>=20?'20+':j.planCount} combinações possíveis; esta é a primeira por ordem de data.</p>`
-    :`<p>Ainda não há combinação em que <b>cada grupo</b> tenha um horário próprio com o professor presente. Veja abaixo o que está bloqueando (células vermelhas/amarelas).</p>`;
+  last=j;
+  const G=gs=>gs.map(g=>'Grupo '+g).join(' + ');
+  const mod=p=>p?'🏫':'💻';
+  $('#profnote').textContent=j.profRequired?' e com o professor presente':' (nenhum professor respondeu ainda, então a presença dele não está sendo exigida)';
+  // planos
+  $('#plans').innerHTML=j.plans.length?`<ul class="plan">${j.plans.map(p=>`<li><b>${p.sessions.length} sessão(ões):</b> ${p.sessions.map(s=>`${G(s.groups)} → ${lbl(s.slot)} ${mod(s.presencial)}`).join(' · ')} <span class="muted">(${p.count>=50?'50+':p.count} opção(ões))</span></li>`).join('')}</ul>`
+    :`<p>Ainda não há nenhum plano que cubra as 3 equipes. Veja abaixo o que está bloqueando (células vermelhas/amarelas).</p>`;
+  // combinações
+  $('#combos').innerHTML=`<table><tr><th>Equipes</th><th>Horários em que todos conseguem</th></tr>${j.combos.map(c=>`<tr><td>${G(c.groups)}</td><td style="text-align:left">${c.slots.length?c.slots.map(s=>`<span class="pill ok" style="margin:2px">${lbl(s)} ${mod(s.presencial)}</span>`).join(''):'<span class="muted">nenhum</span>'}</td></tr>`).join('')}</table>`;
+  // ranking
+  $('#rank').innerHTML=j.ranking.length?`<table><tr><th>Horário</th><th>Equipes completas</th><th>Pessoas</th><th>Presencial</th></tr>${j.ranking.map(r=>`<tr><td>${lbl(r.slot)}</td><td>${r.okGroups.join(', ')||'–'}</td><td>${r.available}/${r.responded}</td><td>${r.presencial}/${r.available}</td></tr>`).join('')}</table>`:'<p class="muted">Sem dados ainda.</p>';
   // grade
   $('#grid').innerHTML=`<table><tr><th>Horário</th><th>Prof.</th><th>A</th><th>B</th><th>C</th></tr>${j.perSlot.map(p=>`<tr class="${p.viable?'viable':''}"><td>${lbl(p.slot)}</td><td>${cell({...p.prof,expected:p.prof.responded},'P')}</td>${['A','B','C'].map(g=>`<td>${cell(p.groups[g])}</td>`).join('')}</tr>`).join('')||'<tr><td colspan=5 class="muted">Cadastre horários abaixo.</td></tr>'}</table>`;
   // slots
@@ -44,7 +63,8 @@ async function refresh(){
   document.querySelectorAll('[data-slot]').forEach(b=>b.onclick=async()=>{if(confirm('Remover este horário?')){await api('slots/'+b.dataset.slot,{method:'DELETE'});refresh()}});
   ['A','B','C'].forEach(g=>{if(document.activeElement!==$('#s'+g))$('#s'+g).value=j.sizes[g]||''});
   // respostas
-  $('#resp').innerHTML=j.responses.length?`<table><tr><th>Nome</th><th>Papel</th><th>Horários</th><th></th></tr>${j.responses.map(x=>`<tr><td>${esc(x.name)}</td><td>${ROLE[x.role]}</td><td>${x.slots.length}/${j.slots.length}</td><td><button class="del" data-resp="${x.id}">✕</button></td></tr>`).join('')}</table>`:'<p class="muted">Ninguém respondeu ainda.</p>';
+  const byId=Object.fromEntries(j.slots.map(s=>[s.id,s]));
+  $('#resp').innerHTML=j.responses.length?`<table><tr><th>Nome</th><th>Email</th><th>Papel</th><th>Modalidade</th><th>Horários</th><th></th></tr>${j.responses.map(x=>`<tr><td>${esc(x.name)}</td><td>${esc(x.email||'–')}</td><td>${ROLE[x.role]}</td><td>${MOD[x.modality]||'–'}</td><td style="text-align:left">${x.slots.filter(i=>byId[i]).map(i=>`<span class="pill ok" style="margin:2px">${lbl(byId[i])}</span>`).join('')||'<span class="muted">nenhum</span>'}</td><td><button class="del" data-resp="${x.id}">✕</button></td></tr>`).join('')}</table>`:'<p class="muted">Ninguém respondeu ainda.</p>';
   document.querySelectorAll('[data-resp]').forEach(b=>b.onclick=async()=>{if(confirm('Apagar esta resposta?')){await api('responses/'+b.dataset.resp,{method:'DELETE'});refresh()}});
 }
 $('#go').onclick=()=>{pw=$('#pw').value;sessionStorage.setItem('pw',pw);refresh()};
@@ -52,6 +72,22 @@ $('#pw').onkeydown=e=>{if(e.key==='Enter')$('#go').click()};
 $('#addslot').onclick=async()=>{
   const r=await api('slots',{method:'POST',body:JSON.stringify({date:$('#d').value,start:$('#s').value,end:$('#e').value})});
   if(!r.ok)return alert((await r.json()).error);refresh();
+};
+$('#addweek').onclick=async()=>{
+  if(!$('#d').value)return alert('Escolha uma data da semana desejada.');
+  const start=$('#s').value||'08:00',end=$('#e').value||'10:00';
+  const d=new Date($('#d').value+'T12:00:00');d.setDate(d.getDate()-((d.getDay()+6)%7)); // volta para segunda
+  for(let i=0;i<5;i++){const x=new Date(d);x.setDate(d.getDate()+i);
+    const iso=`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`;
+    const r=await api('slots',{method:'POST',body:JSON.stringify({date:iso,start,end})});
+    if(!r.ok)return alert((await r.json()).error)}
+  refresh();
+};
+$('#csv').onclick=()=>{
+  if(!last)return;const byId=Object.fromEntries(last.slots.map(s=>[s.id,s]));
+  const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
+  const rows=[['nome','email','papel','modalidade',...last.slots.map(lbl)],...last.responses.map(x=>[x.name,x.email,ROLE[x.role],MOD[x.modality]||'',...last.slots.map(s=>x.slots.includes(s.id)?'sim':'')])];
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+rows.map(r=>r.map(q).join(';')).join('\n')],{type:'text/csv'}));a.download='respostas.csv';a.click();
 };
 $('#savesz').onclick=async()=>{await api('settings',{method:'POST',body:JSON.stringify({sizes:{A:$('#sA').value,B:$('#sB').value,C:$('#sC').value}})});refresh()};
 if(pw)refresh();setInterval(()=>{if(pw&&!$('#app').hidden)refresh()},15000);

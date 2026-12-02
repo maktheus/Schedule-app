@@ -1,15 +1,22 @@
 <!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Disponibilidade para apresentação</title><link rel="stylesheet" href="/style.css"></head><body><main>
 <h1>📅 Disponibilidade para apresentação</h1>
-<p class="muted">Marque <b>todos</b> os horários em que você consegue. Pode responder de novo depois: usando o mesmo nome, sua resposta anterior é substituída.</p>
+<p class="muted">Marque <b>todos</b> os horários em que você consegue. Pode responder de novo depois: usando o mesmo email, sua resposta anterior é substituída.</p>
 <form id="f" class="card">
   <label for="name">Seu nome</label><input type="text" id="name" autocomplete="name" required>
+  <label for="email">Seu email</label><input type="email" id="email" autocomplete="email" required>
   <label>Você é de qual grupo?</label>
   <div class="roles">
     <label><input type="radio" name="role" value="A" required>Grupo A</label>
     <label><input type="radio" name="role" value="B">Grupo B</label>
     <label><input type="radio" name="role" value="C">Grupo C</label>
     <label><input type="radio" name="role" value="P">Professor(a)</label>
+  </div>
+  <label>Consegue participar presencialmente?</label>
+  <div class="roles">
+    <label><input type="radio" name="modality" value="presencial" required>Só presencial</label>
+    <label><input type="radio" name="modality" value="remoto">Só remoto</label>
+    <label><input type="radio" name="modality" value="ambos">Tanto faz</label>
   </div>
   <label>Horários em que consigo</label>
   <div id="slots"><p class="muted">Carregando…</p></div>
@@ -33,15 +40,17 @@ async function load(){
     const all=cs.every(c=>c.checked);cs.forEach(c=>c.checked=!all)});
 }
 const saved=localStorage.getItem('sched_name');if(saved)$('#name').value=saved;
+const savedEm=localStorage.getItem('sched_email');if(savedEm)$('#email').value=savedEm;
 $('#f').onsubmit=async e=>{
   e.preventDefault();
   const ids=[...document.querySelectorAll('#slots input:checked')].map(c=>+c.value);
   const role=document.querySelector('input[name=role]:checked')?.value;
+  const modality=document.querySelector('input[name=modality]:checked')?.value;
   const m=$('#msg');
   if(!ids.length&&!confirm('Você não marcou nenhum horário (isso significa que NÃO consegue em nenhum). Enviar mesmo assim?'))return;
-  const r=await fetch('/api/respond',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:$('#name').value,role,slots:ids})});
+  const r=await fetch('/api/respond',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:$('#name').value,email:$('#email').value,role,modality,slots:ids})});
   const j=await r.json();
-  if(r.ok){localStorage.setItem('sched_name',$('#name').value);m.className='msg ok';m.textContent=`✔ Resposta registrada (${j.count} horário(s)). Obrigado!`}
+  if(r.ok){localStorage.setItem('sched_name',$('#name').value);localStorage.setItem('sched_email',$('#email').value);m.className='msg ok';m.textContent=`✔ Resposta registrada (${j.count} horário(s)). Obrigado!`}
   else{m.className='msg err';m.textContent=j.error}
 };
 load();
